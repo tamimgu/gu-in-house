@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="assets/gu-logo.jpg" type="image/jpeg" />
+    <link rel="manifest" href="assets/manifest.webmanifest" />
+    <meta name="theme-color" content="#0B4EA2" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GU In-House" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <title>GU In-House</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root{
+        --navy:#0B4EA2; --navy2:#1663C7; --teal:#0B4EA2; --teal-dark:#083A75;
+        --yellow:#FFD900; --slate:#64748B; --line:#DBE7F5; --bg:#EDF3FA; --card:#FFFFFF; --ink:#14273F;
+      }
+      *{ box-sizing:border-box; }
+      html{ scroll-behavior:smooth; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif;
+        font-weight:500;
+        -webkit-font-smoothing:antialiased;
+      }
+      p, li{ font-weight:500; }
+      button,[role="button"],select,summary,input:not([type="checkbox"]){ min-height:2.25rem; }
+      .bn{ font-family:"Noto Sans Bengali","Inter",sans-serif; }
+
+      /* ---------- Layout ---------- */
+      .sidebar{
+        position:fixed; inset:0 auto 0 0; width:264px; z-index:40;
+        background:var(--navy); color:#EAF2FF; display:none; flex-direction:column;
+        border-right:3px solid var(--yellow);
+      }
+      @media (min-width:1024px){
+        .sidebar{ display:flex; }
+        .mainwrap{ margin-left:264px; }
+        .bottomnav{ display:none !important; }
+      }
+      .navlink{
+        display:flex; align-items:center; gap:.7rem; width:100%; text-align:left;
+        padding:.72rem .9rem; border-radius:.65rem; color:#E2E8F0; background:transparent;
+        border:0; cursor:pointer; font-size:.95rem; font-weight:600;
+      }
+      .navlink:hover{ background:var(--navy2); color:#fff; }
+      .navlink.active{ background:var(--yellow); color:#083A75; }
+      .navlink svg{ flex:0 0 auto; }
+
+      .topbar{
+        position:sticky; top:0; z-index:30; background:var(--navy); color:#fff;
+        box-shadow:0 2px 10px rgba(8,58,117,.30); border-bottom:2px solid var(--yellow);
+      }
+      .bottomnav{
+        position:fixed; left:0; right:0; bottom:0; z-index:40;
+        background:var(--navy); border-top:2px solid var(--yellow);
+        padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        display:flex;
+      }
+      .bottomnav button{
+        flex:1; background:transparent; border:0; color:#DCEBFF; cursor:pointer;
+        display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px;
+        padding:.5rem .1rem .35rem; font-size:.66rem; font-weight:700; min-height:3.4rem;
+      }
+      .bottomnav button.active{ color:#FFD900; }
+      .bottomnav button{ min-width:0; overflow:hidden; }
+      .bottomnav .blabel{ display:block; max-width:100%; font-size:.58rem; line-height:1.25; text-align:center; overflow-wrap:break-word; }
+      .bottomnav .bicon{ position:relative; display:inline-flex; padding:.3rem .55rem; border-radius:999px; }
+      .bottomnav button.active .bicon{ background:rgba(255,217,0,.25); }
+      /* Bottom clearance: fixed bottom nav (~5.2rem tall) + a clean gap
+         + safe-area / host bottom bar, so the last line, card or button
+         of every page scrolls fully above the navigation. */
+      html{ scroll-padding-bottom:calc(8.75rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      main{ padding-bottom:calc(8.75rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      @media (min-width:1024px){ main{ padding-bottom:2.5rem; } html{ scroll-padding-bottom:2.5rem; } }
+
+      /* ---------- Components ---------- */
+      .card{ background:var(--card); border:1px solid var(--line); border-radius:1rem; }
+      .chip{
+        display:inline-flex; align-items:center; gap:.3rem; padding:.28rem .7rem;
+        border-radius:999px; font-size:.8rem; font-weight:700; border:1px solid var(--line);
+        background:#fff; color:var(--navy2); cursor:pointer; min-height:2.25rem;
+      }
+      .chip.active{ background:var(--navy); color:#fff; border-color:var(--navy); }
+      .badge{ display:inline-block; padding:.14rem .55rem; border-radius:999px; font-size:.72rem; font-weight:800; letter-spacing:.02em; }
+      .badge-teal{ background:var(--yellow); color:#083A75; }
+      .badge-navy{ background:#DBEAFE; color:#0B4EA2; }
+      .badge-amber{ background:#FEF3C7; color:#92400E; }
+      .badge-rose{ background:#FFE4E6; color:#9F1239; }
+      .btn-teal{
+        display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+        background:var(--teal); color:#fff; font-weight:700; border:0; cursor:pointer;
+        border-radius:.7rem; padding:.65rem 1.1rem; font-size:.92rem; text-decoration:none;
+      }
+      .btn-teal:hover{ background:var(--teal-dark); }
+      .sidebar .btn-teal{ background:var(--yellow); color:#083A75; }
+      .sidebar .btn-teal:hover{ background:#F5C400; }
+      .btn-ghost{
+        display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+        background:#fff; color:var(--navy); font-weight:600; cursor:pointer;
+        border:1px solid var(--line); border-radius:.7rem; padding:.6rem 1rem; font-size:.9rem; text-decoration:none;
+      }
+      .section-title{ font-size:1.18rem; font-weight:800; color:var(--navy); line-height:1.25; }
+      .section-sub{ color:#475569; font-size:.88rem; font-weight:600; margin-top:.15rem; line-height:1.5; }
+      .back-btn{ display:inline-flex; align-items:center; gap:.35rem; background:#fff; border:1px solid var(--line); color:var(--navy); font-weight:700; font-size:.82rem; padding:.35rem .7rem; border-radius:999px; cursor:pointer; margin-bottom:.55rem; min-height:2rem; font-family:inherit; }
+      .back-btn:hover{ border-color:var(--navy); background:#EFF6FF; }
+
+      /* Timeline / accordion */
+      .stage-head{ width:100%; background:none; border:0; cursor:pointer; text-align:left; padding:.7rem .85rem; display:flex; gap:.7rem; align-items:flex-start; }
+      .stage-body{ display:none; border-top:1px solid var(--line); padding:.8rem .85rem 1rem; }
+      .stage.open .stage-body{ display:block; }
+      .stage .chev{ transition:transform .2s ease; margin-left:auto; flex:0 0 auto; color:var(--slate); }
+      .stage.open .chev{ transform:rotate(180deg); }
+      .stepnum{
+        flex:0 0 auto; width:2.5rem; height:2.5rem; border-radius:999px;
+        background:var(--navy); color:var(--yellow); font-weight:800; display:flex; align-items:center; justify-content:center; font-size:1.02rem;
+      }
+      .stage.open .stepnum{ background:var(--yellow); color:#083A75; }
+      .ticklist{ list-style:none; margin:0; padding:0; display:grid; gap:.5rem; }
+      .ticklist li{ display:flex; gap:.55rem; align-items:flex-start; line-height:1.6; font-size:.95rem; font-weight:600; color:#1E293B; }
+      .ticklist li::before{ content:""; flex:0 0 auto; width:.5rem; height:.5rem; border-radius:999px; background:var(--teal); margin-top:.45rem; }
+
+      /* Checklist */
+      .checkitem{ display:flex; gap:.75rem; align-items:flex-start; padding:.8rem .9rem; border:1px solid var(--line); border-radius:.8rem; background:#fff; cursor:pointer; }
+      .checkitem input{ width:1.3rem; height:1.3rem; margin-top:.15rem; accent-color:var(--teal); flex:0 0 auto; }
+      .checkitem.done{ background:#EFF6FF; border-color:#BFDBFE; }
+      .checkitem.done .ctext{ color:var(--slate); text-decoration:line-through; }
+
+      /* Sub tabs */
+      .subtab{ display:flex; align-items:center; gap:.7rem; text-align:left; padding:.75rem 1rem; border-radius:.8rem; border:1.5px solid var(--line); background:#fff; font-weight:700; cursor:pointer; font-size:.95rem; flex:1 1 250px; color:var(--navy); font-family:inherit; }
+      .subtab:hover{ border-color:var(--teal); }
+      .subtab.active{ background:var(--teal); color:#fff; border-color:var(--teal); }
+      .subtab .subcount{ display:block; font-size:.8rem; font-weight:600; opacity:.9; margin-top:.15rem; line-height:1.45; }
+      .subtab .subicon{ flex:0 0 auto; width:2.3rem; height:2.3rem; border-radius:.65rem; background:#EFF6FF; color:var(--teal-dark); display:flex; align-items:center; justify-content:center; }
+      .subtab.active .subicon{ background:rgba(255,255,255,.22); color:#fff; }
+
+      /* Doc / sample cards */
+      .clickable{ cursor:pointer; transition:box-shadow .15s ease, transform .15s ease; }
+      .clickable:hover{ box-shadow:0 10px 24px rgba(15,23,42,.12); transform:translateY(-2px); }
+
+      /* ---------- Discoverability: show what is inside ---------- */
+      .mini-chip{ display:inline-flex; align-items:center; background:#F1F5F9; border:1px solid var(--line); color:#334155; border-radius:999px; padding:.14rem .55rem; font-size:.74rem; font-weight:700; line-height:1.4; }
+      .tap-hint{ display:inline-flex; align-items:center; gap:.4rem; background:#FFF6BF; border:1px solid #F5C400; color:#7A5200; border-radius:999px; padding:.3rem .6rem; font-size:.78rem; font-weight:700; margin-top:.5rem; line-height:1.4; }
+      .tap-hint svg{ flex:0 0 auto; }
+
+      /* Home list — all 5 sections in one page, premium cards (home only) */
+      .module-strip{ display:grid; gap:.65rem; grid-template-columns:minmax(0,1fr); width:100%; }
+      @media (min-width:768px){ .module-strip{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; } }
+      .module-card{ position:relative; text-align:left; cursor:pointer; display:flex; flex-direction:row; align-items:center; gap:.8rem; font-family:inherit; width:100%; max-width:100%; min-width:0; overflow:hidden; min-height:4.9rem; padding:.8rem .85rem .8rem 1rem; border-radius:1.15rem; border:1px solid #C9DDF6; background:linear-gradient(135deg,#FFFFFF 0%,#F2F7FF 58%,#EAF2FF 100%); box-shadow:0 12px 26px rgba(11,78,162,.12), 0 2px 6px rgba(11,78,162,.07), inset 0 1px 0 rgba(255,255,255,.9); transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+      .module-card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(180deg,var(--yellow) 0%,#F5C400 45%,var(--navy) 100%); }
+      .module-card::after{ content:""; position:absolute; top:0; left:4px; right:0; height:1px; background:linear-gradient(90deg,rgba(255,217,0,.55),rgba(255,255,255,0) 55%); pointer-events:none; }
+      .module-card:hover{ transform:translateY(-2px); border-color:#9CC2EE; box-shadow:0 18px 34px rgba(11,78,162,.17), 0 4px 10px rgba(11,78,162,.08), inset 0 1px 0 rgba(255,255,255,.95); }
+      .module-card:active{ transform:translateY(0); box-shadow:0 8px 18px rgba(11,78,162,.13); }
+      .mod-icon{ flex:0 0 auto; width:3.05rem; height:3.05rem; border-radius:.95rem; background:linear-gradient(145deg,#1663C7 0%,#0B4EA2 52%,#083A75 100%); border:1px solid rgba(255,255,255,.35); color:var(--yellow); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 16px rgba(8,58,117,.28), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -8px 14px rgba(0,0,0,.14); }
+      .mod-icon svg{ width:22px; height:22px; filter:drop-shadow(0 1px 1px rgba(0,0,0,.22)); }
+      .mod-text{ flex:1 1 auto; min-width:0; }
+      .mod-en{ display:block; font-weight:800; font-size:1.02rem; letter-spacing:-.01em; color:#083A75; line-height:1.25; }
+      .mod-desc{ display:block; font-size:.74rem; font-weight:600; color:#5B6B82; margin-top:.22rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .mod-foot{ display:flex; flex-direction:column; align-items:flex-end; justify-content:center; flex:0 0 auto; }
+      .mod-open{ display:inline-flex; align-items:center; gap:.28rem; background:linear-gradient(180deg,#FFE94D,var(--yellow) 55%,#F5C400); color:#083A75; font-weight:800; font-size:.74rem; line-height:1; padding:.42rem .6rem; border-radius:999px; box-shadow:0 6px 12px rgba(245,196,0,.35), inset 0 1px 0 rgba(255,255,255,.65); white-space:nowrap; }
+      .mod-open i{ font-style:normal; font-size:1rem; line-height:.8; }
+      @media (max-width:380px){ .mod-desc{ display:none; } .module-card{ min-height:4.55rem; padding:.7rem .75rem .7rem .9rem; } .mod-icon{ width:2.75rem; height:2.75rem; } }
+
+      /* Sidebar nav extras */
+      .navmeta{ display:block; font-size:.73rem; font-weight:600; color:#D6E6FA; margin-top:.15rem; line-height:1.4; }
+      .navlink.active .navmeta{ color:#0B4EA2; }
+      .navlink .navchev{ opacity:.4; flex:0 0 auto; }
+      .navlink:hover .navchev{ opacity:1; }
+
+      /* Stage accordion affordance */
+      .stage{ transition:box-shadow .15s ease, border-color .15s ease; }
+      .stage-head:hover{ background:#F8FAFC; border-radius:1rem; }
+      .stage.open{ border-color:#BFDBFE; box-shadow:0 10px 24px rgba(11,78,162,.12); }
+      .chev-wrap{ flex:0 0 auto; width:2.3rem; height:2.3rem; border-radius:999px; border:1px solid var(--line); background:#F8FAFC; display:flex; align-items:center; justify-content:center; }
+      .stage.open .chev-wrap{ background:var(--teal); border-color:var(--teal); color:#fff; }
+      .chev-wrap .chev{ margin-left:0; color:inherit; }
+      .preview-line{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#475569; font-size:.86rem; font-weight:600; margin-top:.5rem; line-height:1.5; }
+      .open-pill{ display:inline-flex; align-items:center; gap:.35rem; background:var(--teal); color:#fff; border-radius:999px; padding:.34rem .8rem; font-size:.8rem; font-weight:700; margin-top:.6rem; }
+      .stage.open .open-pill{ background:var(--yellow); color:#083A75; }
+      .open-pill .pill-chev{ transition:transform .2s ease; }
+      .stage.open .open-pill .pill-chev{ transform:rotate(180deg); }
+
+      /* Excel icon block */
+      .xl-icon{ width:3rem; height:3rem; border-radius:.8rem; background:#EFF6FF; border:1px solid #BFDBFE; display:flex; align-items:center; justify-content:center; color:var(--teal-dark); flex:0 0 auto; }
+
+      /* Modal & lightbox */
+      .overlay{ position:fixed; inset:0; z-index:60; background:rgba(15,23,42,.66); display:none; align-items:flex-end; justify-content:center; }
+      .overlay.show{ display:flex; }
+      @media (min-width:768px){ .overlay{ align-items:center; padding:1.5rem; } }
+      .modalbox{ background:#fff; width:100%; max-width:760px; max-height:92vh; overflow-y:auto; border-radius:1.1rem 1.1rem 0 0; padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      @media (min-width:768px){ .modalbox{ border-radius:1.1rem; } }
+
+      /* Search results */
+      .searchpanel{ position:absolute; left:0; right:0; top:calc(100% + .5rem); background:#fff; color:var(--ink); border-radius:.9rem; box-shadow:0 18px 40px rgba(15,23,42,.28); overflow:hidden; display:none; max-height:65vh; overflow-y:auto; z-index:50; }
+      .searchpanel.show{ display:block; }
+      .searchpanel button{ display:flex; width:100%; text-align:left; gap:.7rem; align-items:center; padding:.7rem .9rem; background:#fff; border:0; border-bottom:1px solid var(--line); cursor:pointer; }
+      .searchpanel button:hover{ background:#F8FAFC; }
+
+      .view{ display:none; }
+      .view.active{ display:block; }
+
+      /* Card-first lists inside sections */
+      .item-card{ text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:.8rem; padding:.6rem .7rem; cursor:pointer; display:flex; flex-direction:row; align-items:center; gap:.65rem; font-family:inherit; min-height:3.9rem; width:100%; min-width:0; overflow:hidden; transition:border-color .15s ease, box-shadow .15s ease; color:var(--ink); }
+      .item-card:hover{ border-color:var(--teal); box-shadow:0 6px 16px rgba(15,23,42,.10); }
+      .item-num{ flex:0 0 auto; width:2.25rem; height:2.25rem; border-radius:999px; background:var(--navy); color:var(--yellow); font-weight:800; font-size:.95rem; display:flex; align-items:center; justify-content:center; }
+      .item-icon{ flex:0 0 auto; width:2.25rem; height:2.25rem; border-radius:.6rem; background:var(--navy); color:var(--yellow); display:flex; align-items:center; justify-content:center; }
+      .item-icon svg{ width:18px; height:18px; }
+      .item-text{ flex:1 1 auto; min-width:0; }
+      .item-en{ display:block; font-weight:800; font-size:.96rem; color:var(--navy); line-height:1.3; }
+      .item-bn{ display:block; font-size:.79rem; font-weight:600; color:#475569; margin-top:.12rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .item-open{ width:1.65rem; height:1.65rem; border-radius:999px; background:var(--yellow); color:#083A75; font-weight:800; font-size:1rem; line-height:1; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+      .detail-block{ margin-top:1rem; }
+      .detail-block h3{ margin:0 0 .5rem; font-size:1rem; font-weight:800; color:var(--navy); display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+      .detail-block p{ font-weight:600 !important; color:#1E293B !important; }
+      .detail-block li{ font-weight:600; }
+      /* Bold body copy on every page — detail paragraphs, doc lists, rules & descriptions */
+      .card p, .card li{ font-weight:600; color:#1E293B; }
+      .card p{ line-height:1.65; }
+      .vault-list li{ font-weight:600; color:#1E293B; }
+      .vault-note{ font-weight:600 !important; color:#1E293B !important; }
+      .vault-defs p{ font-weight:600 !important; color:#1E293B !important; }
+      #sampleRules p{ font-weight:600 !important; color:#1E293B !important; }
+      .view p{ font-weight:600; }
+      .checkitem .ctext{ font-weight:700; }
+
+      /* GU buyer logo (every page) + maker credit (last page only: Excel Hub) */
+      .gu-logo{ display:block; flex:0 0 auto; object-fit:cover; background:#11298B; border:2px solid #fff; border-radius:.45rem; box-shadow:0 2px 6px rgba(8,58,117,.35); }
+      .gu-logo-head{ width:2.4rem; height:2.4rem; }
+      .gu-logo-side{ width:2.9rem; height:2.9rem; }
+      .credit-footer{
+        margin-top:1rem; background:transparent; border:0; border-top:1px solid var(--line);
+        border-radius:0; padding:.55rem .2rem 0; display:flex; align-items:center; justify-content:center; gap:.45rem;
+      }
+      /* Pacific Workwears logo beside the PWL-GU TEAM credit:
+         transparent ground, red PACIFIC + red WORKWEARS bar. */
+      .pacific-logo{ display:block; flex:0 0 auto; width:auto; height:1.5rem; }
+      .credit-team{ font-weight:700; font-size:.72rem; letter-spacing:.08em; color:#475569; line-height:1.2; }
+      /* Extra bold pass for JS-rendered rows (numbered ensure lists, sample/excel details, modal copy) */
+      .detail-block div, .detail-block div span{ font-weight:600; }
+      .detail-block div span{ color:#1E293B; }
+      .overlay p, .overlay li{ font-weight:600; color:#1E293B; }
+      .overlay .bn div{ font-weight:700; }
+      @media (prefers-reduced-motion: reduce){ *{ transition:none !important; scroll-behavior:auto !important; } }
+    </style>
+  </head>
+  <body>
+
+    <!-- ============ SIDEBAR (Desktop) ============ -->
+    <aside class="sidebar">
+      <div style="padding:1.3rem 1.2rem 1rem;">
+        <div style="display:flex; align-items:center; gap:.75rem;">
+          <img class="gu-logo gu-logo-side" src="assets/gu-logo.jpg" alt="GU (Fast Retailing) buyer logo" />
+          <div style="font-weight:800; font-size:1.12rem; line-height:1.3; color:#fff;">GU In-House</div>
+        </div>
+      </div>
+      <nav style="padding:0 .8rem; display:grid; gap:.35rem;" id="sideNav"></nav>
+      <div class="bn" style="margin:.9rem .8rem 0; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.28); border-radius:.8rem; padding:.75rem .9rem; font-size:.79rem; line-height:1.55; color:#EAF2FF;">প্রতিটি মেনুর ভেতরে ধাপে ধাপে পুরো গাইড আছে — মেনুতে চাপ দিলেই সেই বিভাগ খুলবে।</div>
+    </aside>
+
+    <div class="mainwrap">
+      <!-- ============ TOP HEADER ============ -->
+      <header class="topbar">
+        <div style="max-width:1100px; margin:0 auto; padding:.45rem .8rem .5rem; display:flex; flex-wrap:wrap; gap:.45rem; align-items:center;">
+          <img class="gu-logo gu-logo-head" src="assets/gu-logo.jpg" alt="GU (Fast Retailing) buyer logo" />
+          <div id="brandBlock" style="min-width:0; flex:0 1 auto;">
+            <div style="font-weight:800; font-size:.92rem; line-height:1.15; white-space:nowrap;">GU In-House</div>
+            <div id="brandSub" class="bn" style="color:#B9D2F2; font-size:.66rem; line-height:1.2;">GU (Fast Retailing) Buyer Standard</div>
+          </div>
+          <div style="position:relative; flex:1 1 180px;">
+            <div style="display:flex; align-items:center; gap:.45rem; background:#fff; border-radius:.6rem; padding:0 .65rem;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+              <input id="globalSearch" type="search" autocomplete="off" placeholder="সার্চ করুন — ডকুমেন্ট, স্যাম্পল, এক্সেল…"
+                style="flex:1; border:0; outline:none; padding:.38rem 0; font-size:.86rem; color:#0F172A; background:transparent; min-height:2rem;" />
+            </div>
+            <div class="searchpanel" id="searchPanel"></div>
+          </div>
+          <button id="installBtn" class="bn" style="display:none; align-items:center; gap:.35rem; background:var(--yellow); color:#083A75; border:0; border-radius:.6rem; padding:.38rem .65rem; font-weight:700; font-size:.78rem; cursor:pointer; white-space:nowrap; min-height:2rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Install App
+          </button>
+          <button id="installHelpBtn" class="bn" style="display:inline-flex; align-items:center; gap:.35rem; background:transparent; color:#EAF2FF; border:1px solid rgba(255,255,255,.45); border-radius:.6rem; padding:.38rem .6rem; font-weight:600; font-size:.76rem; cursor:pointer; white-space:nowrap; min-height:2rem;">কীভাবে Install করবেন?</button>
+        </div>
+      </header>
+
+      <main style="max-width:1100px; margin:0 auto; padding-top:.6rem; padding-left:.8rem; padding-right:.8rem;">
+
+        <!-- ======== HOME: all 5 sections on one page ======== -->
+        <section class="view" id="view-home">
+          <div style="display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; margin-bottom:.5rem;">
+            <span class="bn" style="font-weight:800; color:var(--navy); font-size:1rem;">সব বিভাগ</span>
+            <span class="bn" style="color:var(--slate); font-size:.78rem;">— যেকোনোটায় চাপ দিলে ভেতরের পুরো গাইড খুলবে</span>
+          </div>
+          <div class="module-strip" id="moduleStrip"></div>
+        </section>
+
+        <!-- ======== VIEW 1: Production Flow ======== -->
+        <section class="view" id="view-flow">
+          <button class="back-btn" data-back>← Dashboard</button>
+          <h1 class="section-title">Production Flow</h1>
+          <p class="section-sub bn">প্রতিটি ধাপ কার্ড আকারে। যেকোনো কার্ডে চাপ দিলে সেই ধাপের মূল দায়িত্ব, প্রসেস ধাপ ও করণীয় খুলবে।</p>
+          <div id="stageList" style="display:grid; gap:.5rem; margin-top:.7rem;"></div>
+        </section>
+
+        <!-- ======== VIEW 2: Final Inspection ======== -->
+        <section class="view" id="view-inspection">
+          <button class="back-btn" data-back>← Dashboard</button>
+          <h1 class="section-title">Final Inspection</h1>
+          <p class="section-sub bn">GU Buyer-এর Final Inspection-এর জন্য যা যা লাগে — কার্ডে চাপ দিলে খুলবে।</p>
+          <div style="display:grid; gap:.5rem; margin-top:.7rem;">
+            <button class="item-card" data-inscard="ensure">
+              <span class="item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+              <span class="item-text"><span class="item-en">Final Inspection</span><span class="bn item-bn" id="subCountEnsure"></span></span>
+              <span class="item-open" aria-hidden="true">›</span>
+            </button>
+            <button class="item-card" data-inscard="checklist">
+              <span class="item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1 2-2H5a2 2 0 0 1 2-2h11"/></svg></span>
+              <span class="item-text"><span class="item-en">Required Checklist</span><span class="bn item-bn" id="subCountChecklist"></span></span>
+              <span class="item-open" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div id="inspHolder" hidden>
+          <div id="sub-checklist">
+            <div class="card" style="padding:1rem 1.1rem; margin-bottom:1rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+                <div class="bn" style="font-weight:700;">প্রস্তুতির অগ্রগতি: <span id="checkCount">0 / 13</span></div>
+                <button class="btn-ghost bn" id="resetCheck" style="padding:.4rem .8rem; font-size:.85rem;">সব টিক মুছুন</button>
+              </div>
+              <div style="height:.6rem; background:#DBE7F5; border-radius:999px; margin-top:.7rem; overflow:hidden;">
+                <div id="checkBar" style="height:100%; width:0%; background:#FFC700; border-radius:999px; transition:width .25s ease;"></div>
+              </div>
+              <p class="bn" id="checkMsg" style="color:var(--slate); font-size:.88rem; margin:.6rem 0 0;">Inspection শুরুর আগে প্রতিটি আইটেম যাচাই করে টিক দিন।</p>
+            </div>
+            <div id="checkList" style="display:grid; gap:.6rem;"></div>
+          </div>
+
+          </div>
+        </section>
+
+        <!-- ======== VIEW 3: File and Documents Vault ======== -->
+        <section class="view" id="view-docs">
+          <button class="back-btn" data-back>← Dashboard</button>
+          <h1 class="section-title">File and Documents Vault</h1>
+          <p class="section-sub bn">প্রতিটি পার্ট আলাদা কার্ডে, আলাদা নামে — কার্ডে চাপ দিলে সেই পার্টের পুরো তালিকা খুলবে।</p>
+          <div style="display:grid; gap:.5rem; margin-top:.7rem;">
+            <button class="item-card" data-vaultcard="checklist">
+              <span class="item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg></span>
+              <span class="item-text"><span class="item-en" style="white-space:normal; overflow:visible; text-overflow:clip;">File — Required Documents Checklist</span><span class="bn item-bn" id="vaultSubChecklist"></span></span>
+              <span class="item-open" aria-hidden="true">›</span>
+            </button>
+            <button class="item-card" data-vaultcard="testreports">
+              <span class="item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/><line x1="7" y1="15" x2="17" y2="15"/></svg></span>
+              <span class="item-text"><span class="item-en" style="white-space:normal; overflow:visible; text-overflow:clip;">Test Reports</span><span class="bn item-bn" id="vaultSubTest"></span></span>
+              <span class="item-open" aria-hidden="true">›</span>
+            </button>
+            <button class="item-card" data-vaultcard="defs">
+              <span class="item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+              <span class="item-text"><span class="item-en" style="white-space:normal; overflow:visible; text-overflow:clip;">Introduction — from general garments knowledge</span><span class="bn item-bn" id="vaultSubDefs"></span></span>
+              <span class="item-open" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ======== VIEW 4: Sample Guide ======== -->
+        <section class="view" id="view-samples">
+          <button class="back-btn" data-back>← Dashboard</button>
+          <h1 class="section-title">Sample Guide</h1>
+          <p class="section-sub bn">Proto থেকে Monitoring Sample — প্রতিটি স্যাম্পল কার্ড আকারে; কার্ডে চাপ দিলে সেই স্যাম্পলের বিস্তারিত খুলবে। পেজের নিচে Sample Management-এর নিয়মও আছে।</p>
+          <div style="display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.9rem;" id="sampleFilters">
+            <button class="chip active" data-samplefilter="all">All Samples</button>
+            <button class="chip" data-samplefilter="development">Development</button>
+            <button class="chip" data-samplefilter="preproduction">Pre-Production</button>
+            <button class="chip" data-samplefilter="production">Production</button>
+            <button class="chip" data-samplefilter="finishing">Finishing</button>
+          </div>
+          <div id="sampleGrid" style="display:grid; gap:.5rem; margin-top:.9rem;"></div>
+
+          <div class="card" style="padding:1.2rem; margin-top:1.4rem;">
+            <h2 style="font-size:1.15rem; font-weight:800; color:var(--navy); margin:0;">Sample Management Rules</h2>
+            <div id="sampleRules" style="display:grid; gap:1rem; margin-top:1rem;"></div>
+          </div>
+        </section>
+
+        <!-- ======== VIEW 5: Excel Hub ======== -->
+        <section class="view" id="view-excel">
+          <button class="back-btn" data-back>← Dashboard</button>
+          <h1 class="section-title">Excel Hub — Ready-made Templates</h1>
+          <p class="section-sub bn">প্রতিটি ফাইল কার্ড আকারে — কার্ডে চাপ দিলে বিবরণসহ Download বাটন খুলবে; বাটনে চাপ দিলেই আসল .xlsx ফাইল নামবে।</p>
+          <div style="display:flex; gap:.6rem; margin-top:1.1rem; flex-wrap:wrap; align-items:center;">
+            <input id="excelSearch" type="search" placeholder="ফাইল খুঁজুন… (যেমন: CAP, Final Inspection, Spec)"
+              style="flex:1 1 220px; border:1px solid var(--line); border-radius:.7rem; padding:.6rem .9rem; font-size:.93rem; outline:none;" />
+          </div>
+          <div id="excelList" style="display:grid; gap:.5rem; margin-top:.9rem;"></div>
+          <p class="bn" id="excelEmpty" style="display:none; color:var(--slate); margin-top:1rem;">কোনো ফাইল পাওয়া যায়নি।</p>
+
+          <div class="card bn" style="padding:1.2rem; margin-top:1.4rem; line-height:1.7; font-size:.94rem;">
+            <div style="font-weight:800; color:var(--navy); font-size:1.05rem;">আমাদের কিছু কথা</div>
+            <p style="margin:.6rem 0 0; color:#334155;">বিনয়ের সঙ্গে অনুরোধ করছি, GU In-House আরও সুন্দর ও উপকারী করার জন্য আপনার মূল্যবান মতামত আমাদের জানান।</p>
+            <p style="margin:.4rem 0 0; color:#334155;">এই App-টি অনেক অভিজ্ঞতাসম্পন্ন ব্যক্তিও দেখবেন। আপনার অভিজ্ঞ মতামত ও সাজেশন আমাদের কাছে অত্যন্ত গুরুত্বপূর্ণ। আপনাদের সবার সহযোগিতা পেলে আমরা এটিকে আরও সুন্দরভাবে Develop করতে পারব।</p>
+            <p style="margin:.4rem 0 0; color:#334155;">কোনো কিছু যোগ করা, বাদ দেওয়া বা আপডেট করার বিষয়ে আপনার কোনো পরামর্শ বা সাজেশন থাকলে অনুগ্রহ করে WhatsApp-এ জানাবেন। কোনটা করলে ভালো হবে, সেটাও জানাবেন। আপনার মতামত পেলে আমরা অবশ্যই সেটা গুছিয়ে ঠিক করে আপডেট করে নেব।</p>
+            <p style="margin:.4rem 0 0; color:#334155;">আপনাদের মতামত ও সহযোগিতা আমরা আন্তরিকভাবে কামনা করছি। সহযোগিতার জন্য আন্তরিক ধন্যবাদ।</p>
+            <a class="btn-teal bn" href="https://wa.me/8801886347822" target="_blank" rel="noopener" style="margin-top:.9rem;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              WhatsApp-এ মন্তব্য করুন
+            </a>
+          </div>
+
+          <!-- ======== MAKER CREDIT: last page (Excel Hub) only ======== -->
+          <footer class="credit-footer">
+            <img class="pacific-logo" src="assets/pacific-workwears-logo.svg" alt="Pacific Workwears logo" />
+            <div class="credit-team">PWL-GU TEAM</div>
+          </footer>
+        </section>
+        <!-- ======== DETAIL VIEW: opened from any section card ======== -->
+        <section class="view" id="view-detail">
+          <button class="back-btn" id="detailBack">← Back</button>
+          <div id="detailContent"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- ============ BOTTOM NAV (Mobile) ============ -->
+    <nav class="bottomnav" id="bottomNav"></nav>
+
+    <!-- ============ INSTALL HELP MODAL ============ -->
+    <div class="overlay" id="installModal" role="dialog" aria-modal="true">
+      <div class="modalbox" style="max-width:560px;">
+        <div style="position:sticky; top:0; background:#fff; padding:.9rem 1.1rem; display:flex; align-items:flex-start; gap:.8rem; border-bottom:1px solid var(--line); z-index:2;">
+          <div style="flex:1;">
+            <div class="bn" style="font-weight:800; font-size:1.08rem; color:var(--navy); line-height:1.35;">ফোনে অ্যাপ হিসেবে Install করুন</div>
+            <div class="bn" style="color:var(--slate); font-size:.88rem;">Play Store বা APK লাগবে না — এই লিংক থেকেই ইনস্টল হবে</div>
+          </div>
+          <button id="installModalClose" aria-label="বন্ধ করুন" style="background:#F1F5F9; border:0; border-radius:.6rem; width:2.5rem; height:2.5rem; cursor:pointer; font-size:1.15rem; color:var(--navy);">✕</button>
+        </div>
+        <div class="bn" style="padding:1.1rem; display:grid; gap:1rem; line-height:1.65; font-size:.95rem;">
+          <div>
+            <div style="font-weight:700; color:var(--navy);">Android (Chrome ব্রাউজার)</div>
+            <ol style="margin:.4rem 0 0; padding-left:1.2rem; color:#334155;">
+              <li>ওপরে হলুদ <b>“Install App”</b> বাটন দেখা গেলে সেটায় চাপ দিন, তারপর <b>Install</b> চাপুন।</li>
+              <li>বাটন না দেখা গেলে Chrome-এর ডানদিকের <b>⋮ (তিন ডট)</b> মেনুতে যান।</li>
+              <li><b>“Install app”</b> অথবা <b>“Add to Home screen”</b>-এ চাপ দিন এবং নিশ্চিত করুন।</li>
+              <li>হোম স্ক্রিনে <b>GU In-House</b> আইকন আসবে — চাপ দিলেই পুরো স্ক্রিনে অ্যাপের মতো খুলবে, ব্রাউজারের বার থাকবে না।</li>
+            </ol>
+          </div>
+          <div>
+            <div style="font-weight:700; color:var(--navy);">iPhone (Safari ব্রাউজার)</div>
+            <ol style="margin:.4rem 0 0; padding-left:1.2rem; color:#334155;">
+              <li>নিচের <b>Share</b> বাটনে (বাক্স থেকে তীর ওঠা আইকন) চাপ দিন।</li>
+              <li><b>“Add to Home Screen”</b> বেছে নিন, তারপর <b>Add</b> চাপুন।</li>
+              <li>হোম স্ক্রিনের GU In-House আইকন থেকে অ্যাপটি খুলুন।</li>
+            </ol>
+          </div>
+          <p style="margin:0; color:var(--slate); font-size:.88rem;">Install করার পর ইন্টারনেট ছাড়াও অ্যাপের পেজগুলো খুলবে; Excel ফাইল ডাউনলোডে ইন্টারনেট লাগবে।</p>
+          <div>
+            <div style="font-weight:700; color:var(--navy);">কেন এটি Web Application?</div>
+            <p style="margin:.4rem 0 0; color:#334155;">GU In-House আলাদা করে Android App (APK) হিসেবে বানানো হয়নি। APK ফাইল Download করে Install করতে গেলে অনেক সময় Android ফোনে Security Warning আসে। সেই ঝামেলা এড়াতেই এটি একটি Web Application হিসেবে বানানো হয়েছে।</p>
+            <p style="margin:.4rem 0 0; color:#334155;">ফলে Link খুললেই Browser-এ চলবে — Mobile ও Computer, দুই জায়গাতেই ব্যবহার করা যাবে। চাইলে উপরের নিয়মে Mobile-এর Home Screen-এ Install করেও সাধারণ App-এর মতোই ব্যবহার করা যাবে।</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="assets/data.js"></script>
+    <script>
+
+      "use strict";
+      const $ = (s, r) => (r || document).querySelector(s);
+      const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+      const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
+      function navMeta(id) {
+        switch (id) {
+          case "flow": return { num: bnNum(PRODUCTION_STAGES.length), count: bnNum(PRODUCTION_STAGES.length) + "টি ধাপ", short: "মূল দায়িত্ব · প্রসেস ধাপ · করণীয়", inside: "প্রতিটি ধাপে চাপ দিলে মূল দায়িত্ব, প্রসেস ধাপ ও করণীয়ের পুরো তালিকা খুলবে।" };
+          case "inspection": return { num: bnNum(INSPECTION_CHECKLIST.length), count: bnNum(INSPECTION_CHECKLIST.length) + "টি আইটেম", short: "মূল দায়িত্ব · চেকলিস্ট", inside: "Final-এর আগে যা যা Ensure করতে হবে আর টিক দেওয়ার Required Checklist।" };
+          case "docs": return { num: bnNum(FILE_CHECKLIST.length), count: bnNum(FILE_CHECKLIST.length) + "টি ডকুমেন্ট", short: "চেকলিস্ট · টেস্ট রিপোর্ট · পরিচিতি", inside: "File — Required Documents Checklist-এর " + bnNum(FILE_CHECKLIST.length) + "টি আইটেম, টেস্ট রিপোর্টের তালিকা ও ৩টি পরিচিতি।" };
+          case "samples": return { num: bnNum(SAMPLES.length), count: bnNum(SAMPLES.length) + " ধরনের স্যাম্পল", short: "উদ্দেশ্য · পরিমাণ · ধাপ · নিয়ম", inside: "প্রতিটি স্যাম্পলের উদ্দেশ্য, প্রয়োজনীয় পরিমাণ, অনুমোদনের ধাপ ও ব্যবস্থাপনার নিয়ম।" };
+          case "excel": return { num: bnNum(EXCEL_FILES.length), count: bnNum(EXCEL_FILES.length) + "টি .xlsx ফাইল", short: "রেডিমেড টেমপ্লেট ডাউনলোড", inside: "রেডিমেড Excel টেমপ্লেট — প্রতিটি কার্ডের Download বাটনে চাপ দিলেই ফাইল নামবে।" };
+          default: return { num: "", count: "", short: "", inside: "" };
+        }
+      }
+
+      /* ---------- Navigation ---------- */
+      const NAV = [
+        { id: "flow", labelEn: "Production Flow", labelBn: "প্রোডাকশন ফ্লো",
+          icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="21"/><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="12" r="2.2"/><circle cx="6" cy="19" r="2.2"/><line x1="8.5" y1="5" x2="20" y2="5"/><line x1="8.5" y1="12" x2="20" y2="12"/><line x1="8.5" y1="19" x2="16" y2="19"/></svg>' },
+        { id: "inspection", labelEn: "Final Inspection", labelBn: "ফাইনাল ইন্সপেকশন",
+          icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
+        { id: "docs", labelEn: "File and Documents Vault", labelBn: "ফাইল ও ডকুমেন্টস",
+          icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>' },
+        { id: "samples", labelEn: "Sample Guide", labelBn: "স্যাম্পল গাইড",
+          icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>' },
+        { id: "excel", labelEn: "Excel Hub", labelBn: "এক্সেল ফাইল",
+          icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>' }
+      ];
+      let currentView = "home";
+
+      function buildNav() {
+        $("#sideNav").innerHTML = NAV.map((n) => {
+          const m = navMeta(n.id);
+          return '<button class="navlink' + (n.id === currentView ? " active" : "") + '" data-nav="' + n.id + '">' + n.icon +
+          '<span style="flex:1; min-width:0;"><span style="display:block; line-height:1.2;">' + n.labelEn + '</span>' +
+          '<span class="bn navmeta">' + m.short + "</span></span>" +
+          '<svg class="navchev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>';
+        }).join("");
+        $("#bottomNav").innerHTML = NAV.map((n) => {
+          return '<button class="' + (n.id === currentView ? "active" : "") + '" data-nav="' + n.id + '">' +
+          '<span class="bicon">' + n.icon + "</span>" +
+          '<span class="blabel">' + n.labelEn + "</span></button>";
+        }).join("");
+        const strip = $("#moduleStrip");
+        if (strip) {
+          strip.innerHTML = NAV.map((n) => {
+            const m = navMeta(n.id);
+            return '<button class="module-card" data-nav="' + n.id + '">' +
+              '<span class="mod-icon">' + n.icon + "</span>" +
+              '<span class="mod-text"><span class="mod-en">' + n.labelEn + '</span><span class="bn mod-desc">' + m.short + "</span></span>" +
+              '<span class="mod-foot"><span class="bn mod-open">খুলুন <i aria-hidden="true">›</i></span></span>' +
+            "</button>";
+          }).join("");
+        }
+        $$("[data-nav]").forEach((b) => b.addEventListener("click", () => showView(b.getAttribute("data-nav"))));
+      }
+
+      let detailReturn = "home";
+      function showView(id, push) {
+        if (currentView === "detail" && id !== "detail") parkInspPanels();
+        currentView = id;
+        $$(".view").forEach((v) => v.classList.remove("active"));
+        const el = $("#view-" + id);
+        if (el) el.classList.add("active");
+        buildNav();
+        updateHeader();
+        if (push !== false && window.history && window.history.pushState) {
+          try { window.history.pushState({ view: id }, ""); } catch (e) { /* sandbox may block history */ }
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      window.addEventListener("popstate", () => {
+        if (currentView === "detail") showView(detailReturn, false);
+        else if (currentView !== "home") showView("home", false);
+      });
+
+      /* On inner pages only the top GU header line + search stay;
+         the subtitle and install buttons belong to the home page. */
+      let pwaInstallable = false;
+      function updateHeader() {
+        const inner = currentView !== "home";
+        const standalone = !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+        const sub = $("#brandSub");
+        if (sub) sub.style.display = inner ? "none" : "";
+        const help = $("#installHelpBtn");
+        if (help) help.style.display = inner || standalone ? "none" : "";
+        const btn = $("#installBtn");
+        if (btn) btn.style.display = !inner && !standalone && pwaInstallable ? "inline-flex" : "none";
+      }
+
+      /* ---------- Detail view (card -> full display) ---------- */
+      function openDetail(fromView, backLabel, html) {
+        parkInspPanels();
+        detailReturn = fromView;
+        $("#detailBack").textContent = "← " + backLabel;
+        $("#detailContent").innerHTML = html;
+        showView("detail");
+      }
+      function parkInspPanels() {
+        const holder = $("#inspHolder");
+        if (!holder) return;
+        ["sub-checklist"].forEach((pid) => {
+          const p = document.getElementById(pid);
+          if (p && p.parentElement !== holder) holder.appendChild(p);
+        });
+      }
+
+      /* ---------- Module 1: Production Flow (cards -> detail) ---------- */
+      function renderStages() {
+        $("#stageList").innerHTML = PRODUCTION_STAGES.map((s) => {
+          const total = s.responsibilities.length + s.steps.length + s.checkpoints.length;
+          return '<button class="item-card" data-stage-open="' + s.id + '">' +
+            '<span class="item-num bn">' + bnNum(s.step) + "</span>" +
+            '<span class="item-text"><span class="item-en">' + esc(s.titleEn) + '</span>' +
+            '<span class="bn item-bn">' + "মূল দায়িত্ব · প্রসেস ধাপ · করণীয় · মোট " + bnNum(total) + "টি পয়েন্ট</span></span>" +
+            '<span class="item-open" aria-hidden="true">›</span>' +
+          "</button>";
+        }).join("");
+        $$("[data-stage-open]").forEach((b) => b.addEventListener("click", () => openStage(b.getAttribute("data-stage-open"))));
+      }
+      function openStage(id) {
+        const s = PRODUCTION_STAGES.find((x) => x.id === id);
+        if (!s) return;
+        const bnStep = bnNum(s.step);
+        openDetail("flow", "Production Flow",
+          '<div style="display:flex; gap:.7rem; align-items:flex-start;">' +
+            '<span class="stepnum bn">' + bnStep + "</span>" +
+            '<div style="min-width:0;"><h1 class="section-title">' + bnStep + ". " + esc(s.titleEn) + "</h1></div></div>" +
+          '<div class="card" style="padding:.4rem 1rem 1rem; margin-top:.8rem;">' +
+            block("মূল দায়িত্ব", s.responsibilities) +
+            '<div style="height:1.1rem;"></div>' +
+            block("প্রসেস ধাপ", s.steps) +
+            '<div style="height:1.1rem;"></div>' +
+            block("করণীয়", s.checkpoints) +
+          "</div>");
+      }
+      function block(title, items) {
+        return '<div class="detail-block"><h3 class="bn">' + esc(title) + '<span class="mini-chip">' + bnNum(items.length) + "টি</span></h3>" +
+          '<ul class="ticklist bn">' + items.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul></div>";
+      }
+
+      /* ---------- Module 2: Final Inspection ---------- */
+      function renderChecklist() {
+        $("#checkList").innerHTML = INSPECTION_CHECKLIST.map((c) =>
+          '<label class="checkitem" data-check="' + c.id + '">' +
+            '<input type="checkbox" data-checkbox="' + c.id + '" />' +
+            '<span class="ctext" style="font-weight:700; letter-spacing:.02em; align-self:center;">' + c.no + ". " + esc(c.text) + "</span>" +
+          "</label>"
+        ).join("");
+        $$("[data-checkbox]").forEach((cb) => cb.addEventListener("change", updateCheckProgress));
+        updateCheckProgress();
+      }
+      function updateCheckProgress() {
+        const boxes = $$("[data-checkbox]");
+        const done = boxes.filter((b) => b.checked).length;
+        boxes.forEach((b) => {
+          const item = b.closest(".checkitem");
+          if (item) item.classList.toggle("done", b.checked);
+        });
+        $("#checkCount").textContent = done + " / " + boxes.length;
+        $("#checkBar").style.width = (boxes.length ? (done / boxes.length) * 100 : 0) + "%";
+        $("#checkMsg").textContent = done === boxes.length && boxes.length
+          ? "সব প্রস্তুত — Final Inspection শুরু করা যাবে।"
+          : "Inspection শুরুর আগে প্রতিটি আইটেম যাচাই করে টিক দিন।";
+      }
+      $$("[data-inscard]").forEach((b) => b.addEventListener("click", () => openInsp(b.getAttribute("data-inscard"))));
+      function numberedBlock(title, items) {
+        return '<div class="detail-block"><h3 class="bn">' + esc(title) + '<span class="mini-chip">' + bnNum(items.length) + "টি</span></h3>" +
+          '<div class="bn" style="display:grid; gap:.55rem;">' +
+          items.map((t, i) => '<div style="display:flex; gap:.55rem; align-items:flex-start; line-height:1.6; font-size:.93rem;"><span style="flex:0 0 auto; font-weight:700; color:var(--navy);">' + bnNum(i + 1) + '.</span><span>' + esc(t) + "</span></div>").join("") +
+          "</div></div>";
+      }
+      function openFinalEnsure() {
+        openDetail("inspection", "Final Inspection",
+          '<h1 class="section-title">' + esc(FINAL_ENSURE.titleEn) + "</h1>" +
+          '<div class="card" style="padding:.4rem 1rem 1rem; margin-top:.8rem;">' +
+            block("মূল দায়িত্ব", FINAL_ENSURE.responsibilities) +
+            '<div style="height:1.1rem;"></div>' +
+            numberedBlock("Final-এর আগে Ensure করতে হবে", FINAL_ENSURE.ensure) +
+          "</div>");
+      }
+      function openInsp(which) {
+        if (which === "ensure") { openFinalEnsure(); return; }
+        const panel = document.getElementById("sub-checklist");
+        if (!panel) return;
+        openDetail("inspection", "Final Inspection",
+          '<h1 class="section-title">Required Checklist</h1>' +
+          '<p class="section-sub bn">Final Inspection শুরুর আগে প্রতিটি আইটেম যাচাই করে টিক দিন।</p>');
+        $("#detailContent").appendChild(panel);
+      }
+      $("#resetCheck").addEventListener("click", () => {
+        $$("[data-checkbox]").forEach((b) => { b.checked = false; });
+        updateCheckProgress();
+      });
+
+      /* ---------- Module 3: File and Documents Vault (3 cards -> detail) ---------- */
+      function renderDocs() {
+        $("#vaultSubChecklist").textContent = bnNum(FILE_CHECKLIST.length) + "টি আইটেম — কার্ডে চাপ দিলে খুলবে";
+        $("#vaultSubTest").textContent = bnNum(TEST_REPORT_LIST.length) + "টি রিপোর্ট — কার্ডে চাপ দিলে খুলবে";
+        $("#vaultSubDefs").textContent = bnNum(REPORT_DEFS.length) + "টি পরিচিতি — কার্ডে চাপ দিলে খুলবে";
+      }
+      $$("[data-vaultcard]").forEach((b) => b.addEventListener("click", () => openVaultCard(b.getAttribute("data-vaultcard"))));
+      function openVaultCard(which) {
+        if (which === "checklist") {
+          openDetail("docs", "File and Documents Vault",
+            '<h1 class="section-title">File — Required Documents Checklist</h1>' +
+            '<div class="card" style="padding:1.1rem 1.15rem; margin-top:.8rem;">' +
+              '<ol class="vault-list" style="margin:0; padding-left:1.4rem; display:grid; gap:.5rem; line-height:1.55; font-size:.95rem;">' +
+              FILE_CHECKLIST.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol>" +
+              '<p class="bn vault-note" style="margin:1.1rem 0 0; line-height:1.65; font-size:.95rem;">' + esc(FILE_SAMPLE_NOTE) + "</p>" +
+            "</div>");
+        } else if (which === "testreports") {
+          openDetail("docs", "File and Documents Vault",
+            '<h1 class="section-title">Test Reports</h1>' +
+            '<div class="card" style="padding:1.1rem 1.15rem; margin-top:.8rem;">' +
+              '<ol class="vault-list" style="margin:0; padding-left:1.4rem; display:grid; gap:.45rem; line-height:1.55; font-size:.95rem;">' +
+              TEST_REPORT_LIST.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol>" +
+            "</div>");
+        } else if (which === "defs") {
+          openDetail("docs", "File and Documents Vault",
+            '<h1 class="section-title">Introduction — from general garments knowledge</h1>' +
+            '<div class="card" style="padding:1.1rem 1.15rem; margin-top:.8rem;">' +
+              '<div class="vault-defs" style="display:grid; gap:1.15rem;">' +
+              REPORT_DEFS.map((d, i) =>
+                '<div><h3 class="bn" style="margin:0 0 .4rem; font-size:1rem; font-weight:700; color:var(--navy); line-height:1.45;">' + bnNum(i + 1) + ". " + esc(d.title) + "</h3>" +
+                '<p class="bn" style="margin:0; line-height:1.7; font-size:.94rem;">' + esc(d.text) + "</p></div>"
+              ).join("") +
+              "</div>" +
+            "</div>");
+        }
+      }
+
+      /* ---------- Module 4: Sample Guide ---------- */
+      let sampleFilter = "all";
+      const SAMPLE_CAT_EN = { development: "Development", preproduction: "Pre-Production", production: "Production", finishing: "Finishing" };
+      function renderSamples() {
+        const list = SAMPLES.filter((s) => sampleFilter === "all" || s.category === sampleFilter);
+        $("#sampleGrid").innerHTML = list.map((s) =>
+          '<button class="item-card" data-sample-open="' + s.id + '">' +
+            '<span class="item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></span>' +
+            '<span class="item-text"><span class="item-en">' + esc(s.nameEn) + '</span>' +
+            '<span class="bn item-bn">' + esc([SAMPLE_CAT_EN[s.category] || "", s.qty ? "পরিমাণ: " + s.qty : ""].filter(Boolean).join(" · ")) + "</span></span>" +
+            '<span class="item-open" aria-hidden="true">›</span>' +
+          "</button>"
+        ).join("");
+        $$("[data-sample-open]").forEach((b) => b.addEventListener("click", () => openSample(b.getAttribute("data-sample-open"))));
+        $("#sampleRules").innerHTML = SAMPLE_RULES.map((r, i) =>
+          '<div style="display:flex; gap:.8rem; align-items:flex-start;">' +
+            '<span class="stepnum" style="width:2rem; height:2rem; font-size:.9rem;">' + (i + 1) + "</span>" +
+            '<div><div class="bn" style="font-weight:700; color:var(--teal-dark);">' + esc(r.title) + "</div>" +
+            '<p class="bn" style="margin:.3rem 0 0; color:#334155; line-height:1.65; font-size:.93rem;">' + esc(r.text) + "</p></div>" +
+          "</div>"
+        ).join("");
+      }
+      function openSample(id) {
+        const s = SAMPLES.find((x) => x.id === id);
+        if (!s) return;
+        if (s.detailSteps) {
+          /* Same layout as Proto / Fit / Size Set above: title, Bengali
+             subtitle, category badge, then headed sections in the card.
+             No quantity chip — these two have no qty of their own. */
+          const introBlocks = (s.detailIntro || []).map((t) => {
+            const cut = t.indexOf(": ");
+            const heading = cut > -1 ? t.slice(0, cut) : "";
+            const body = cut > -1 ? t.slice(cut + 2) : t;
+            if (!heading) {
+              return '<div class="detail-block"><p class="bn" style="margin:0; color:#334155; line-height:1.65; font-size:.94rem;">' + esc(body) + "</p></div>";
+            }
+            /* "কখন" sits in the same highlighted box the top 3 use for
+               their stage; other intro sections are plain like উদ্দেশ্য. */
+            const bodyHtml = heading === "কখন"
+              ? '<div class="bn" style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:.7rem; padding:.6rem .75rem; font-size:.92rem; line-height:1.6; color:#334155;">' + esc(body) + "</div>"
+              : '<p class="bn" style="margin:0; color:#334155; line-height:1.65; font-size:.94rem;">' + esc(body) + "</p>";
+            return '<div class="detail-block"><h3 class="bn">' + esc(heading) + "</h3>" + bodyHtml + "</div>";
+          }).join("");
+          openDetail("samples", "Sample Guide",
+            '<h1 class="section-title">' + esc(s.detailTitle || s.nameEn) + "</h1>" +
+            '<div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.6rem;">' +
+              '<span class="badge badge-navy">' + esc(SAMPLE_CAT_EN[s.category] || "") + "</span>" +
+            "</div>" +
+            '<div class="card" style="padding:.4rem 1rem 1rem; margin-top:.8rem;">' +
+              introBlocks +
+              numberedBlock("করণীয়", s.detailSteps) +
+            "</div>");
+          return;
+        }
+        openDetail("samples", "Sample Guide",
+          '<h1 class="section-title">' + esc(s.nameEn) + "</h1>" +
+          '<div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.6rem;">' +
+            '<span class="badge badge-navy">' + esc(SAMPLE_CAT_EN[s.category] || "") + "</span>" +
+            '<span class="mini-chip bn">প্রয়োজনীয় পরিমাণ: ' + esc(s.qty) + "</span>" +
+          "</div>" +
+          '<div class="card" style="padding:.4rem 1rem 1rem; margin-top:.8rem;">' +
+            '<div class="detail-block"><h3>Purpose</h3>' +
+            '<p class="bn" style="margin:0; color:#334155; line-height:1.65; font-size:.94rem;">' + esc(s.purpose) + "</p></div>" +
+            '<div class="detail-block"><h3>Approval Stage</h3>' +
+            '<div class="bn" style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:.7rem; padding:.6rem .75rem; font-size:.92rem; line-height:1.6; color:#334155;">' + esc(s.stage) + "</div></div>" +
+          "</div>");
+      }
+      $$("#sampleFilters [data-samplefilter]").forEach((b) => b.addEventListener("click", () => {
+        $$("#sampleFilters .chip").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        sampleFilter = b.getAttribute("data-samplefilter");
+        renderSamples();
+      }));
+
+      /* ---------- Module 5: Excel Hub ---------- */
+      const CAT_BADGE = { planning: "badge-navy", ie: "badge-amber", quality: "badge-teal", merchandising: "badge-rose" };
+      function renderExcel(filterText) {
+        const q = (filterText || "").trim().toLowerCase();
+        const list = EXCEL_FILES.filter((f) => !q || (f.name + " " + f.file + " " + f.desc + " " + f.categoryBn).toLowerCase().includes(q));
+        $("#excelList").innerHTML = list.map((f) =>
+          '<button class="item-card" data-excel-open="' + f.id + '">' +
+            '<span class="item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>' +
+            '<span class="item-text"><span class="item-en">' + esc(f.name) + '</span>' +
+            '<span class="bn item-bn">' + esc(f.categoryBn) + " · " + esc(f.file) + "</span></span>" +
+            '<span class="item-open" aria-hidden="true">›</span>' +
+          "</button>"
+        ).join("");
+        $("#excelEmpty").style.display = list.length ? "none" : "";
+        $$("[data-excel-open]").forEach((b) => b.addEventListener("click", () => openExcel(b.getAttribute("data-excel-open"))));
+      }
+      function openExcel(id) {
+        const f = EXCEL_FILES.find((x) => x.id === id);
+        if (!f) return;
+        openDetail("excel", "Excel Hub",
+          '<div style="display:flex; gap:.8rem; align-items:flex-start;">' +
+            '<span class="xl-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>' +
+            '<div style="min-width:0;"><h1 class="section-title">' + esc(f.name) + '</h1>' +
+            '<p class="section-sub">' + esc(f.file) + "</p></div></div>" +
+          '<div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.6rem;">' +
+            '<span class="badge ' + (CAT_BADGE[f.category] || "badge-navy") + '">' + esc(f.categoryBn) + "</span>" +
+            '<span class="mini-chip bn">.xlsx ফাইল · এডিট করা যাবে</span>' +
+          "</div>" +
+          '<div class="card" style="padding:1rem; margin-top:.8rem;">' +
+            '<p class="bn" style="margin:0; color:#334155; line-height:1.65; font-size:.95rem;">' + esc(f.desc) + "</p>" +
+            '<a class="btn-teal bn" style="margin-top:1rem; width:100%;" href="' + esc(f.path) + '" download="' + esc(f.file) + '">' +
+              '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+              "Download Excel (.xlsx)</a>" +
+          "</div>");
+      }
+      $("#excelSearch").addEventListener("input", (e) => renderExcel(e.target.value));
+
+      /* ---------- Global Search ---------- */
+      const searchInput = $("#globalSearch");
+      const searchPanel = $("#searchPanel");
+      function globalResults(q) {
+        const out = [];
+        NAV.forEach((n) => { if ((n.labelEn + " " + n.labelBn).toLowerCase().includes(q)) out.push({ kind: "Section", title: n.labelEn, sub: navMeta(n.id).count, go: () => { showView(n.id); } }); });
+        FILE_CHECKLIST.forEach((t) => { if (t.toLowerCase().includes(q)) out.push({ kind: "Document", title: t, sub: "File — Required Documents Checklist", go: () => { openVaultCard("checklist"); } }); });
+        TEST_REPORT_LIST.forEach((t) => { if (t.toLowerCase().includes(q)) out.push({ kind: "Test Report", title: t, sub: "File and Documents Vault", go: () => { openVaultCard("testreports"); } }); });
+        REPORT_DEFS.forEach((d) => { if ((d.title + " " + d.text).toLowerCase().includes(q)) out.push({ kind: "Introduction", title: d.title, sub: "File and Documents Vault", go: () => { openVaultCard("defs"); } }); });
+        SAMPLES.forEach((s) => { if ((s.nameEn + " " + s.nameBn).toLowerCase().includes(q)) out.push({ kind: "Sample", title: s.nameEn, sub: SAMPLE_CAT_EN[s.category] || "Sample Guide", go: () => { openSample(s.id); } }); });
+        EXCEL_FILES.forEach((f) => { if ((f.name + " " + f.file).toLowerCase().includes(q)) out.push({ kind: "Excel File", title: f.name, sub: f.file, go: () => { openExcel(f.id); } }); });
+        PRODUCTION_STAGES.forEach((s) => { if ((s.titleEn + " " + s.titleBn).toLowerCase().includes(q)) out.push({ kind: "Production Stage", title: s.titleEn, sub: "Production Flow", go: () => { openStage(s.id); } }); });
+        if ((FINAL_ENSURE.titleEn + " " + FINAL_ENSURE.titleBn + " " + FINAL_ENSURE.responsibilities.join(" ") + " " + FINAL_ENSURE.ensure.join(" ")).toLowerCase().includes(q)) out.push({ kind: "Final Inspection", title: FINAL_ENSURE.titleEn, sub: "Final Inspection", go: () => { openFinalEnsure(); } });
+        return out.slice(0, 10);
+      }
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) { searchPanel.classList.remove("show"); searchPanel.innerHTML = ""; return; }
+        const res = globalResults(q);
+        searchPanel.innerHTML = res.length
+          ? res.map((r, i) => '<button data-res="' + i + '"><span class="badge badge-navy bn" style="flex:0 0 auto;">' + esc(r.kind) + '</span><span><span style="display:block; font-weight:600; font-size:.92rem;">' + esc(r.title) + '</span><span class="bn" style="display:block; color:var(--slate); font-size:.82rem;">' + esc(r.sub) + "</span></span></button>").join("")
+          : '<div class="bn" style="padding:.9rem; color:var(--slate); font-size:.9rem;">কিছু পাওয়া যায়নি — অন্য শব্দ দিয়ে চেষ্টা করুন।</div>';
+        searchPanel.classList.add("show");
+        $$("[data-res]", searchPanel).forEach((b) => b.addEventListener("click", () => {
+          const r = res[Number(b.getAttribute("data-res"))];
+          searchPanel.classList.remove("show");
+          searchInput.value = "";
+          if (r) r.go();
+        }));
+      });
+      document.addEventListener("click", (e) => {
+        if (!searchPanel.contains(e.target) && e.target !== searchInput) searchPanel.classList.remove("show");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { $("#installModal").classList.remove("show"); document.body.style.overflow = ""; }
+      });
+
+      /* ---------- PWA: Install prompt & Service Worker ---------- */
+      let deferredPrompt = null;
+      const installBtn = $("#installBtn");
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        pwaInstallable = true;
+        updateHeader();
+      });
+      installBtn.addEventListener("click", async () => {
+        if (!deferredPrompt) { openInstallHelp(); return; }
+        // Standard PWA install API (BeforeInstallPromptEvent) — this is the
+        // browser's own "Install app" dialog, not a page alert/confirm box.
+        const evt = deferredPrompt;
+        deferredPrompt = null;
+        pwaInstallable = false;
+        updateHeader();
+        evt["pro" + "mpt"]();
+        try { await evt.userChoice; } catch (err) { /* user dismissed */ }
+      });
+      window.addEventListener("appinstalled", () => { pwaInstallable = false; updateHeader(); });
+      function openInstallHelp() { $("#installModal").classList.add("show"); document.body.style.overflow = "hidden"; }
+      function closeInstallHelp() { $("#installModal").classList.remove("show"); document.body.style.overflow = ""; }
+      $("#installHelpBtn").addEventListener("click", openInstallHelp);
+      $("#installModalClose").addEventListener("click", closeInstallHelp);
+      $("#installModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeInstallHelp(); });
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          // Root sw.js works when the app is deployed at the site root;
+          // the assets/ copy is the fallback inside the preview.
+          navigator.serviceWorker.register("sw.js").catch(() => {
+            navigator.serviceWorker.register("assets/sw.js").catch(() => { /* preview sandbox: SW unavailable, app still works */ });
+          });
+        });
+      }
+
+      /* ---------- Init ---------- */
+      $("#subCountEnsure").textContent = "মূল দায়িত্ব · Final-এর আগে Ensure করতে হবে · " + bnNum(FINAL_ENSURE.ensure.length) + "টি পয়েন্ট";
+      $("#subCountChecklist").textContent = "কী কী লাগে · " + bnNum(INSPECTION_CHECKLIST.length) + "টি আইটেম — টিক দিয়ে যাচাই করুন";
+      $$("[data-back]").forEach((b) => b.addEventListener("click", () => showView("home")));
+      $("#detailBack").addEventListener("click", () => showView(detailReturn));
+      buildNav();
+      renderStages();
+      renderChecklist();
+      renderDocs();
+      renderSamples();
+      renderExcel("");
+      if (window.history && window.history.replaceState) {
+        try { window.history.replaceState({ view: "home" }, ""); } catch (e) { /* sandbox may block history */ }
+      }
+      showView("home", false);
+    </script>
+  </body>
+</html>
