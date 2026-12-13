@@ -808,10 +808,52 @@
           "</div>" +
           '<div class="card" style="padding:1rem; margin-top:.8rem;">' +
             '<p class="bn" style="margin:0; color:#334155; line-height:1.65; font-size:.95rem;">' + esc(f.desc) + "</p>" +
-            '<a class="btn-teal bn" style="margin-top:1rem; width:100%;" href="' + esc(f.path) + '" download="' + esc(f.file) + '">' +
+            '<a id="excelDownloadBtn" class="btn-teal bn" style="margin-top:1rem; width:100%;" href="' + esc(f.path) + '" download="' + esc(f.file) + '">' +
               '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
               "Download Excel (.xlsx)</a>" +
+            '<p id="excelDownloadStatus" class="bn" role="status" aria-live="polite" style="display:none; margin:.6rem 0 0; color:#334155; font-size:.88rem; line-height:1.5;"></p>' +
           "</div>");
+        const dlBtn = $("#excelDownloadBtn");
+        if (dlBtn) dlBtn.addEventListener("click", (e) => { e.preventDefault(); downloadExcel(f, dlBtn); });
+      }
+      /* Download the .xlsx as a blob first (reliable in Chrome/Android
+         and in the installed app, where a plain download navigation
+         can report "download failed"), and fall back to the browser's
+         native download of the same file if the fetch fails. The URL
+         is resolved against the page address, so it works both in the
+         Muse preview and under the /gu-in-house/ GitHub Pages subpath. */
+      async function downloadExcel(f, link) {
+        if (link.dataset.busy) return;
+        link.dataset.busy = "1";
+        const status = $("#excelDownloadStatus");
+        const say = (msg) => { if (status) { status.textContent = msg; status.style.display = ""; } };
+        const url = new URL(f.path, document.baseURI).href;
+        const trigger = (href) => {
+          const a = document.createElement("a");
+          a.href = href;
+          a.download = f.file;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
+        say("Download হচ্ছে… একটু অপেক্ষা করুন।");
+        try {
+          const res = await fetch(url, { cache: "no-cache" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const blob = await res.blob();
+          if (!blob.size) throw new Error("Empty file");
+          const xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+          const typed = blob.type === xlsx ? blob : new Blob([blob], { type: xlsx });
+          const objectUrl = URL.createObjectURL(typed);
+          trigger(objectUrl);
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+          say("Download শুরু হয়েছে — ফোনের Downloads / Files-এ " + f.file + " দেখুন।");
+        } catch (err) {
+          say("সরাসরি Download চেষ্টা করা হচ্ছে… না নামলে ইন্টারনেট দেখে আবার চাপ দিন।");
+          trigger(url);
+        } finally {
+          delete link.dataset.busy;
+        }
       }
       $("#excelSearch").addEventListener("input", (e) => renderExcel(e.target.value));
 
@@ -880,10 +922,13 @@
       $("#installModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeInstallHelp(); });
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          // Root sw.js works when the app is deployed at the site root;
-          // the assets/ copy is the fallback inside the preview.
-          navigator.serviceWorker.register("sw.js").catch(() => {
-            navigator.serviceWorker.register("assets/sw.js").catch(() => { /* preview sandbox: SW unavailable, app still works */ });
+          // Root sw.js (GitHub Pages /gu-in-house/sw.js) has the scope
+          // that covers the whole app; the assets/ copy is the fallback
+          // inside the Muse preview, where only assets/ is served.
+          // updateViaCache:"none" makes the browser pick up a fixed
+          // service worker immediately instead of a cached old one.
+          navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {
+            navigator.serviceWorker.register("assets/sw.js", { updateViaCache: "none" }).catch(() => { /* preview sandbox: SW unavailable, app still works */ });
           });
         });
       }
