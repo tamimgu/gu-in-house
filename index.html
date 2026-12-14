@@ -61,15 +61,23 @@
       .bottomnav{
         position:fixed; left:0; right:0; bottom:0; z-index:40;
         background:var(--navy); border-top:2px solid var(--yellow);
-        padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-        display:flex;
+        display:flex; align-items:stretch; gap:.35rem;
+        padding:.45rem .4rem;
+        padding-bottom:calc(.45rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
       }
+      /* Design 2: every section is its own separate rounded box on the
+         blue bar, so each tap target is clear at a glance. The section
+         you are in turns yellow with blue icon + text. */
       .bottomnav button{
-        flex:1; background:transparent; border:0; color:#DCEBFF; cursor:pointer;
-        display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px;
-        padding:.55rem .1rem .4rem; font-size:.70rem; font-weight:700; min-height:3.75rem;
+        flex:1; background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.38);
+        border-radius:.75rem; color:#FFFFFF; cursor:pointer; font-family:inherit;
+        display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:3px;
+        padding:.45rem .08rem .4rem; font-size:.70rem; font-weight:700; min-height:4.35rem;
       }
-      .bottomnav button.active{ color:#FFD900; }
+      .bottomnav button:active{ background:rgba(255,255,255,.24); }
+      .bottomnav button:focus-visible{ outline:2px solid #FFFFFF; outline-offset:1px; }
+      .bottomnav button.active{ background:var(--yellow); border-color:var(--yellow); color:#083A75; }
+      .bottomnav button.active:active{ background:#F5C400; }
       .bottomnav button{ min-width:0; overflow:hidden; }
       /* Wider slot for the long "File and Documents Vault" label so it
          settles on two tidy lines instead of three; the shorter labels
@@ -80,13 +88,14 @@
       .bottomnav button:nth-child(5){ flex:.72; }
       .bottomnav button:nth-child(6){ flex:.88; }
       .bottomnav .blabel{ display:block; max-width:100%; font-size:.57rem; letter-spacing:-.02em; line-height:1.25; text-align:center; overflow-wrap:break-word; }
-      .bottomnav .bicon{ position:relative; display:inline-flex; padding:.25rem .45rem; border-radius:999px; }
-      .bottomnav button.active .bicon{ background:rgba(255,217,0,.25); }
+      .bottomnav button.active .blabel{ font-weight:800; }
+      .bottomnav .bicon{ position:relative; display:inline-flex; color:var(--yellow); }
+      .bottomnav button.active .bicon{ color:#083A75; }
       /* Bottom clearance: fixed bottom nav (~5.2rem tall) + a clean gap
          + safe-area / host bottom bar, so the last line, card or button
          of every page scrolls fully above the navigation. */
-      html{ scroll-padding-bottom:calc(6.2rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-      main{ padding-bottom:calc(6.2rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      html{ scroll-padding-bottom:calc(6.7rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      main{ padding-bottom:calc(6.7rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       @media (min-width:1024px){ main{ padding-bottom:2.5rem; } html{ scroll-padding-bottom:2.5rem; } }
 
       /* ---------- Components ---------- */
@@ -611,6 +620,9 @@
       let currentView = "home";
 
       function buildNav() {
+        /* On a detail page the parent section stays highlighted in the
+           bottom boxes (and sidebar); on Dashboard/home no section is. */
+        const activeNav = currentView === "detail" ? detailReturn : currentView;
         $("#sideNav").innerHTML =
           '<button class="navlink' + (currentView === "home" ? " active" : "") + '" data-nav="home">' +
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>' +
@@ -619,13 +631,13 @@
           '<svg class="navchev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>' +
           NAV.map((n) => {
           const m = navMeta(n.id);
-          return '<button class="navlink' + (n.id === currentView ? " active" : "") + '" data-nav="' + n.id + '">' + n.icon +
+          return '<button class="navlink' + (n.id === activeNav ? " active" : "") + '" data-nav="' + n.id + '">' + n.icon +
           '<span style="flex:1; min-width:0;"><span style="display:block; line-height:1.2;">' + n.labelEn + '</span>' +
           '<span class="bn navmeta">' + m.short + "</span></span>" +
           '<svg class="navchev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>';
         }).join("");
         $("#bottomNav").innerHTML = NAV.map((n) => {
-          return '<button class="' + (n.id === currentView ? "active" : "") + '" data-nav="' + n.id + '">' +
+          return '<button class="' + (n.id === activeNav ? "active" : "") + '" aria-current="' + (n.id === activeNav ? "page" : "false") + '" data-nav="' + n.id + '">' +
           '<span class="bicon">' + n.icon + "</span>" +
           '<span class="blabel">' + n.labelEn + "</span></button>";
         }).join("");
