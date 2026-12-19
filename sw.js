@@ -14,7 +14,7 @@
    download manager handles them natively. Intercepting a download
    navigation with respondWith() makes Chrome on Android report
    "download failed" even when the file itself is fine. */
-const CACHE = "gu-hub-v28";
+const CACHE = "gu-hub-v29";
 const SW_DIR = new URL("./", self.location.href);
 const APP_ROOT = SW_DIR.pathname.endsWith("/assets/")
   ? new URL("../", SW_DIR)
