@@ -258,8 +258,8 @@ const SAMPLES = [
     categoryBn: "Finishing",
     detailTitle: "Marketing Sample",
     detailIntro: [
-      "উদ্দেশ্য: Buyer-এর Marketing-এর জন্য।",
-      "কখন: CFM Sample-এর পর, Merchant Mail দিলে।"
+      "Purpose: Buyer-এর Marketing-এর জন্য।",
+      "Timing: CFM Sample-এর পর, Merchant Mail দিলে।"
     ],
     detailSteps: [
       "Finishing থেকে Garments-এর Size Spec ও Quality সব Check করতে হবে।",
@@ -276,8 +276,8 @@ const SAMPLES = [
     categoryBn: "Finishing",
     detailTitle: "Monitoring Sample",
     detailIntro: [
-      "উদ্দেশ্য: Buyer কর্তৃক পরিধান করে যাচাই করার জন্য — Garments-এর কোনো অংশ ছিঁড়ে যাওয়ার ঝুঁকি আছে কিনা, অথবা পরিধানে কোনো অস্বস্তি অনুভূত হয় কিনা, তা নিশ্চিত করা।",
-      "কখন: Buyer-এর চাহিদা অনুযায়ী, Buyer কর্তৃক নির্ধারিত Size-এ।"
+      "Purpose: Buyer কর্তৃক পরিধান করে যাচাই করার জন্য — Garments-এর কোনো অংশ ছিঁড়ে যাওয়ার ঝুঁকি আছে কিনা, অথবা পরিধানে কোনো অস্বস্তি অনুভূত হয় কিনা, তা নিশ্চিত করা।",
+      "Timing: Buyer-এর চাহিদা অনুযায়ী, Buyer কর্তৃক নির্ধারিত Size-এ।"
     ],
     detailSteps: [
       "Buyer-এর Requirement অনুযায়ী নির্ধারিত Size-এর Garments প্রস্তুত করতে হবে।",
